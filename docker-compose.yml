@@ -1,0 +1,37 @@
+version: "3.9"
+
+services:
+
+  # ── Conteneur MySQL ─────────────────────────────────
+  mysql:
+    image: mysql:8.3
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE:      studentdb
+      MYSQL_USER:          etudiant
+      MYSQL_PASSWORD:      etudiant123
+    volumes:
+      - donnees_mysql:/var/lib/mysql
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-u", "etudiant", "--password=etudiant123"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  # ── Conteneur Tomcat ────────────────────────────────
+  tomcat:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy   # Attend que MySQL soit prêt
+    environment:
+      DB_URL:  "jdbc:mysql://mysql:3306/studentdb?useSSL=false&serverTimezone=UTC"
+      DB_USER: etudiant
+      DB_PASS: etudiant123
+    ports:
+      - "8080:8080"
+      - "5005:5005"
+
+volumes:
+  donnees_mysql:
